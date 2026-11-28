@@ -1,0 +1,13 @@
+Candidate_Feature,Target_Column
+age,overall
+potential,overall
+value_eur,overall
+wage_eur,overall
+pace,overall
+shooting,overall
+passing,overall
+dribbling,overall
+defending,overall
+physic,overall
+height_cm,overall
+weight_kg,overall
