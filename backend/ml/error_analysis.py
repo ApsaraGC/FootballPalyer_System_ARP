@@ -19,14 +19,25 @@ from sklearn.metrics import (
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
+RAW_DATA_PATH = (
+    PROJECT_ROOT
+    / "dataset"
+    / "processed"
+    / "cleaned_players.csv"
+)
+
 TEST_DATA_PATH = (
-    PROJECT_ROOT / "results" / "preprocessed" / "testing_data.csv"
+    PROJECT_ROOT
+    / "results"
+    / "preprocessed"
+    / "testing_data.csv"
 )
 
 MODEL_PATH = (
-    PROJECT_ROOT / "saved_models"
-    / "experiment_a_full"
-    / "random_forest.joblib"
+    PROJECT_ROOT
+    / "saved_models"
+    / "tuned_models_cv"
+    / "random_forest_tuned_cv.joblib"
 )
 
 OUTPUT_DIR = PROJECT_ROOT / "results" / "error_analysis"
@@ -64,12 +75,35 @@ def main():
 
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
-    # Load testing dataset
-    test_df = pd.read_csv(TEST_DATA_PATH, low_memory=False)
+    # --------------------------------------------------
+    # LOAD TEST PLAYER IDS
+    # --------------------------------------------------
 
-    print("Testing dataset shape:", test_df.shape)
+    print("\nLoading testing dataset...")
 
-    # Validate required columns
+    test_split = pd.read_csv(
+        TEST_DATA_PATH,
+        low_memory=False
+    )
+
+    if "player_id" not in test_split.columns:
+        raise ValueError(
+            "player_id is missing from testing dataset."
+        )
+
+    test_ids = test_split["player_id"].dropna().unique()
+
+    # --------------------------------------------------
+    # LOAD ORIGINAL CLEANED DATASET
+    # --------------------------------------------------
+
+    print("Loading cleaned player dataset...")
+
+    raw_df = pd.read_csv(
+        RAW_DATA_PATH,
+        low_memory=False
+    )
+
     required_columns = FEATURES + [
         TARGET,
         "player_id",
@@ -78,7 +112,7 @@ def main():
 
     missing_columns = [
         column for column in required_columns
-        if column not in test_df.columns
+        if column not in raw_df.columns
     ]
 
     if missing_columns:
@@ -86,28 +120,63 @@ def main():
             f"Missing required columns: {missing_columns}"
         )
 
-    # Prepare model inputs
-    X_test = test_df[FEATURES]
+    # Select records belonging to test players
+    test_df = raw_df[
+        raw_df["player_id"].isin(test_ids)
+    ].copy()
 
-    y_test = pd.to_numeric(
-        test_df[TARGET],
-        errors="coerce"
-    )
+    print("Testing records loaded:", test_df.shape)
 
-    if X_test.isna().any().any() or y_test.isna().any():
-        raise ValueError(
-            "Missing values found in model inputs or target."
+    # --------------------------------------------------
+    # DATA CLEANING
+    # --------------------------------------------------
+
+    for column in FEATURES + [TARGET]:
+
+        test_df[column] = pd.to_numeric(
+            test_df[column],
+            errors="coerce"
         )
 
-    # Load trained Random Forest model
-    print("Loading Experiment A Random Forest model...")
+    test_df = test_df.replace(
+        [np.inf, -np.inf],
+        np.nan
+    )
 
-    model = joblib.load(MODEL_PATH)
+    test_df = test_df.dropna(
+        subset=["player_id", TARGET]
+    )
 
-    # Generate predictions
-    print("Generating predictions...")
+    test_df = test_df[
+        test_df[TARGET].between(0, 100)
+    ].copy()
 
-    predictions = model.predict(X_test)
+    if test_df.empty:
+        raise ValueError(
+            "No valid testing records were found."
+        )
+
+    # --------------------------------------------------
+    # LOAD FINAL TUNED RANDOM FOREST PIPELINE
+    # --------------------------------------------------
+
+    print("\nLoading tuned Random Forest pipeline...")
+
+    pipeline = joblib.load(MODEL_PATH)
+
+    print("Random Forest pipeline loaded successfully.")
+
+    # Prepare model inputs
+    X_test = test_df[FEATURES]
+    y_test = test_df[TARGET]
+
+    # --------------------------------------------------
+    # GENERATE PREDICTIONS
+    # --------------------------------------------------
+
+    print("\nGenerating predictions...")
+
+    predictions = pipeline.predict(X_test)
 
     # --------------------------------------------------
     # CREATE PREDICTION RESULTS
@@ -121,7 +190,8 @@ def main():
 
     # Residual = Actual - Predicted
     results_df["residual"] = (
-        results_df[TARGET] - results_df["predicted_overall"]
+        results_df[TARGET]
+        - results_df["predicted_overall"]
     )
 
     results_df["absolute_error"] = (
@@ -138,7 +208,7 @@ def main():
         )
     )
 
-    # Save all individual prediction results
+    # Save individual prediction results
     results_df.to_csv(
         OUTPUT_DIR / "prediction_errors.csv",
         index=False
@@ -148,13 +218,22 @@ def main():
     # OVERALL MODEL ERROR SUMMARY
     # --------------------------------------------------
 
-    mae = mean_absolute_error(y_test, predictions)
-
-    rmse = np.sqrt(
-        mean_squared_error(y_test, predictions)
+    mae = mean_absolute_error(
+        y_test,
+        predictions
     )
 
-    r2 = r2_score(y_test, predictions)
+    rmse = np.sqrt(
+        mean_squared_error(
+            y_test,
+            predictions
+        )
+    )
+
+    r2 = r2_score(
+        y_test,
+        predictions
+    )
 
     mean_error = results_df["residual"].mean()
 
@@ -168,7 +247,32 @@ def main():
     print(f"Mean residual: {mean_error:.4f}")
 
     print("\nPrediction direction:")
-    print(results_df["error_direction"].value_counts())
+
+    print(
+        results_df["error_direction"]
+        .value_counts()
+        .reindex(
+            [
+                "Underestimated",
+                "Overestimated",
+                "Exact prediction",
+            ],
+            fill_value=0
+        )
+    )
+
+    # Save prediction direction counts
+    direction_counts = (
+        results_df["error_direction"]
+        .value_counts()
+        .rename_axis("Error Direction")
+        .reset_index(name="Number of Records")
+    )
+
+    direction_counts.to_csv(
+        OUTPUT_DIR / "prediction_direction_summary.csv",
+        index=False
+    )
 
     # --------------------------------------------------
     # LARGEST PREDICTION ERRORS
@@ -185,7 +289,7 @@ def main():
     )
 
     print("\nLARGEST 20 PREDICTION ERRORS")
-    print("=" * 55)
+    print("=" * 65)
 
     print(
         largest_errors[
@@ -211,8 +315,15 @@ def main():
         alpha=0.3
     )
 
-    minimum = min(y_test.min(), predictions.min())
-    maximum = max(y_test.max(), predictions.max())
+    minimum = min(
+        y_test.min(),
+        predictions.min()
+    )
+
+    maximum = max(
+        y_test.max(),
+        predictions.max()
+    )
 
     plt.plot(
         [minimum, maximum],
@@ -223,6 +334,7 @@ def main():
     plt.title("Actual vs Predicted Overall Ratings")
     plt.xlabel("Actual Overall Rating")
     plt.ylabel("Predicted Overall Rating")
+
     plt.tight_layout()
 
     plt.savefig(
@@ -252,6 +364,7 @@ def main():
     plt.title("Distribution of Prediction Residuals")
     plt.xlabel("Residual (Actual - Predicted)")
     plt.ylabel("Number of Test Records")
+
     plt.tight_layout()
 
     plt.savefig(
@@ -266,7 +379,7 @@ def main():
     # --------------------------------------------------
 
     rating_bins = [0, 50, 60, 70, 80, 90, 100]
-    
+
     rating_labels = [
         "0-50",
         "51-60",
@@ -286,13 +399,18 @@ def main():
     range_results = (
         results_df
         .dropna(subset=["rating_range"])
-        .groupby("rating_range", observed=True)
+        .groupby(
+            "rating_range",
+            observed=True
+        )
         .agg(
             number_of_records=("player_id", "count"),
             MAE=("absolute_error", "mean"),
             RMSE=(
                 "residual",
-                lambda values: np.sqrt(np.mean(values ** 2))
+                lambda values: np.sqrt(
+                    np.mean(values ** 2)
+                )
             ),
             mean_error=("residual", "mean"),
         )
@@ -305,7 +423,7 @@ def main():
     )
 
     print("\nERROR BY OVERALL RATING RANGE")
-    print("=" * 65)
+    print("=" * 70)
 
     print(
         range_results.to_string(
@@ -325,9 +443,13 @@ def main():
         range_results["MAE"]
     )
 
-    plt.title("Prediction MAE by Actual Overall Rating Range")
+    plt.title(
+        "Prediction MAE by Actual Overall Rating Range"
+    )
+
     plt.xlabel("Actual Overall Rating Range")
     plt.ylabel("Mean Absolute Error")
+
     plt.tight_layout()
 
     plt.savefig(
@@ -341,8 +463,17 @@ def main():
     # COMPLETION
     # --------------------------------------------------
 
-    print("\nSaved error analysis files to:")
-    print(OUTPUT_DIR)
+    print("\nGenerated files:")
+
+    print("- prediction_errors.csv")
+    print("- prediction_direction_summary.csv")
+    print("- largest_prediction_errors.csv")
+    print("- error_by_rating_range.csv")
+    print("- actual_vs_predicted.png")
+    print("- residual_distribution.png")
+    print("- error_by_rating_range.png")
+
+    print("\nOutput directory:", OUTPUT_DIR)
 
     print("\nError analysis completed successfully!")
 

@@ -1,4 +1,3 @@
-
 from pathlib import Path
 
 import pandas as pd
@@ -263,8 +262,8 @@ def main():
     y_train = train_df[TARGET_COLUMN]
     y_test = test_df[TARGET_COLUMN]
 
-    X_train = train_df.drop(columns=[TARGET_COLUMN])
-    X_test = test_df.drop(columns=[TARGET_COLUMN])
+    X_train = train_df[FULL_FEATURES]
+    X_test = test_df[FULL_FEATURES]
 
     # Verify matching feature columns
     if list(X_train.columns) != list(X_test.columns):

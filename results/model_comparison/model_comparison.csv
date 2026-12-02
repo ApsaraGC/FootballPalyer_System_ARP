@@ -1,8 +1,8 @@
 Experiment,Model,Features,MAE,RMSE,R2,Model_Path
-Experiment_A_Full,Random Forest,12,0.48042919005721546,0.8027575636659815,0.9869395683281452,saved_models\experiment_a_full\random_forest.joblib
+Experiment_A_Full,Random Forest,12,0.4804291900572155,0.8027575636659815,0.9869395683281452,saved_models\experiment_a_full\random_forest.joblib
 Experiment_A_Full,XGBoost,12,0.6610853672027588,0.9137590670885926,0.9830780029296875,saved_models\experiment_a_full\xgboost.joblib
 Experiment_A_Full,Neural Network,12,0.6253871003897794,0.8791338277901037,0.984336143285236,saved_models\experiment_a_full\neural_network.joblib
-Experiment_B_Reduced,Random Forest,9,1.5416752901428805,2.5314089223378873,0.8701286568837107,saved_models\experiment_b_reduced\random_forest.joblib
+Experiment_B_Reduced,Random Forest,9,1.5416752901428807,2.5314089223378873,0.8701286568837107,saved_models\experiment_b_reduced\random_forest.joblib
 Experiment_B_Reduced,XGBoost,9,1.5132825374603271,2.452114893457097,0.8781374096870422,saved_models\experiment_b_reduced\xgboost.joblib
 Experiment_B_Reduced,Neural Network,9,1.512794689444037,2.455025812302634,0.8778479262376084,saved_models\experiment_b_reduced\neural_network.joblib
 Experiment_C_Technical,Random Forest,6,1.6980311818488445,2.946837590469298,0.8240046792155633,saved_models\experiment_c_technical\random_forest.joblib

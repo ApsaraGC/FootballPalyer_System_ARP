@@ -6,7 +6,11 @@ import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 
-from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
+from sklearn.metrics import (
+    mean_absolute_error,
+    mean_squared_error,
+    r2_score,
+)
 
 
 # --------------------------------------------------
@@ -15,14 +19,19 @@ from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
+RAW_DATA_PATH = (
+    PROJECT_ROOT / "dataset" / "processed" / "cleaned_players.csv"
+)
+
 TEST_DATA_PATH = (
     PROJECT_ROOT / "results" / "preprocessed" / "testing_data.csv"
 )
 
 MODEL_PATH = (
-    PROJECT_ROOT / "saved_models"
-    / "experiment_a_full"
-    / "random_forest.joblib"
+    PROJECT_ROOT
+    / "saved_models"
+    / "tuned_models_cv"
+    / "random_forest_tuned_cv.joblib"
 )
 
 OUTPUT_DIR = PROJECT_ROOT / "results" / "position_analysis"
@@ -71,7 +80,9 @@ def classify_position(position_string):
     if pd.isna(position_string):
         return "Unknown"
 
-    primary_position = str(position_string).split(",")[0].strip().upper()
+    primary_position = (
+        str(position_string).split(",")[0].strip().upper()
+    )
 
     for group, positions in POSITION_GROUPS.items():
         if primary_position in positions:
@@ -90,12 +101,27 @@ def main():
 
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
-    # Load testing data
-    test_df = pd.read_csv(TEST_DATA_PATH, low_memory=False)
+    # Load test split IDs
+    print("\nLoading testing dataset...")
 
-    print("Testing dataset loaded:", test_df.shape)
+    test_split = pd.read_csv(
+        TEST_DATA_PATH,
+        low_memory=False
+    )
 
-    # Validate required columns
+    if "player_id" not in test_split.columns:
+        raise ValueError("player_id is missing from testing data.")
+
+    test_ids = test_split["player_id"].dropna().unique()
+
+    # Load original cleaned dataset
+    print("Loading cleaned player dataset...")
+
+    raw_df = pd.read_csv(
+        RAW_DATA_PATH,
+        low_memory=False
+    )
+
     required_columns = FEATURES + [
         TARGET,
         "player_id",
@@ -104,7 +130,7 @@ def main():
 
     missing_columns = [
         column for column in required_columns
-        if column not in test_df.columns
+        if column not in raw_df.columns
     ]
 
     if missing_columns:
@@ -112,17 +138,51 @@ def main():
             f"Missing required columns: {missing_columns}"
         )
 
-    # Load trained Random Forest model
-    model = joblib.load(MODEL_PATH)
+    # Select only records belonging to the test players
+    test_df = raw_df[
+        raw_df["player_id"].isin(test_ids)
+    ].copy()
+
+    print("Testing records loaded:", test_df.shape)
+
+    # Clean numeric model features and target
+    for column in FEATURES + [TARGET]:
+        test_df[column] = pd.to_numeric(
+            test_df[column],
+            errors="coerce"
+        )
+
+    test_df = test_df.replace(
+        [np.inf, -np.inf],
+        np.nan
+    )
+
+    test_df = test_df.dropna(
+        subset=["player_id", TARGET]
+    )
+
+    test_df = test_df[
+        test_df[TARGET].between(0, 100)
+    ].copy()
+
+    if test_df.empty:
+        raise ValueError("No valid testing records were found.")
+
+    # Load final tuned Random Forest pipeline
+    print("\nLoading tuned Random Forest pipeline...")
+
+    pipeline = joblib.load(MODEL_PATH)
+
+    print("Random Forest pipeline loaded successfully.")
 
     # Prepare model inputs
     X_test = test_df[FEATURES]
     y_test = test_df[TARGET]
 
-    # Generate predictions
-    print("Generating predictions...")
+    # Generate predictions using the complete pipeline
+    print("\nGenerating predictions...")
 
-    predictions = model.predict(X_test)
+    predictions = pipeline.predict(X_test)
 
     # Create evaluation dataset
     evaluation_df = test_df[
@@ -147,7 +207,10 @@ def main():
         index=False
     )
 
-    # Calculate metrics for each position group
+    # --------------------------------------------------
+    # POSITION-BASED METRICS
+    # --------------------------------------------------
+
     results = []
 
     for group in [
@@ -178,7 +241,7 @@ def main():
 
         results.append({
             "Position Group": group,
-            "Number of Players": len(group_df),
+            "Number of Test Records": len(group_df),
             "MAE": mae,
             "RMSE": rmse,
             "R2": r2,
@@ -194,7 +257,7 @@ def main():
 
     # Display results
     print("\nPOSITION-BASED MODEL PERFORMANCE")
-    print("=" * 65)
+    print("=" * 75)
 
     print(
         results_df.to_string(
@@ -203,7 +266,10 @@ def main():
         )
     )
 
-    # Plot MAE comparison
+    # --------------------------------------------------
+    # POSITION MAE CHART
+    # --------------------------------------------------
+
     chart_df = results_df[
         results_df["Position Group"] != "Unknown"
     ]
@@ -215,9 +281,13 @@ def main():
         chart_df["MAE"]
     )
 
-    plt.title("Random Forest Prediction Error by Player Position")
+    plt.title(
+        "Random Forest Prediction Error by Player Position"
+    )
+
     plt.xlabel("Player Position Group")
     plt.ylabel("Mean Absolute Error (MAE)")
+
     plt.tight_layout()
 
     plt.savefig(
@@ -227,7 +297,12 @@ def main():
 
     plt.close()
 
-    print("\nSaved results to:", OUTPUT_DIR)
+    print("\nGenerated files:")
+    print("- position_predictions.csv")
+    print("- position_performance_metrics.csv")
+    print("- position_mae_comparison.png")
+
+    print("\nOutput directory:", OUTPUT_DIR)
     print("Position-based evaluation completed successfully!")
 
 

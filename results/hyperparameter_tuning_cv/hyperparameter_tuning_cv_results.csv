@@ -1,0 +1,4 @@
+Model,Best_CV_MAE,Best_Parameters,Model_Path
+Random Forest,0.494504857631263,"{'model__n_estimators': 300, 'model__min_samples_split': 2, 'model__min_samples_leaf': 1, 'model__max_depth': None}",saved_models\tuned_models_cv\random_forest_tuned_cv.joblib
+XGBoost,0.8029864827791849,"{'model__subsample': 0.7, 'model__n_estimators': 300, 'model__max_depth': 6, 'model__learning_rate': 0.01, 'model__colsample_bytree': 0.8}",saved_models\tuned_models_cv\xgboost_tuned_cv.joblib
+Neural Network,0.618280618984577,"{'model__learning_rate_init': 0.0001, 'model__hidden_layer_sizes': (128, 64), 'model__alpha': 0.01}",saved_models\tuned_models_cv\neural_network_tuned_cv.joblib
