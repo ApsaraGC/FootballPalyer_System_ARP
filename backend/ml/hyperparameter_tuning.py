@@ -1,12 +1,17 @@
 
 from pathlib import Path
 
+import warnings
 import pandas as pd
+import numpy as np
 import joblib
 
 from sklearn.ensemble import RandomForestRegressor
 from sklearn.neural_network import MLPRegressor
 from sklearn.model_selection import RandomizedSearchCV, GroupKFold
+from sklearn.pipeline import Pipeline
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import StandardScaler
 
 from xgboost import XGBRegressor
 
@@ -17,12 +22,21 @@ from xgboost import XGBRegressor
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
-TRAIN_PATH = (
+RAW_DATA_PATH = (
+    PROJECT_ROOT / "dataset" / "processed" / "cleaned_players.csv"
+)
+
+TRAIN_DATA_PATH = (
     PROJECT_ROOT / "results" / "preprocessed" / "training_data.csv"
 )
 
-MODEL_DIR = PROJECT_ROOT / "saved_models" / "tuned_models"
-RESULT_DIR = PROJECT_ROOT / "results" / "hyperparameter_tuning"
+MODEL_DIR = (
+    PROJECT_ROOT / "saved_models" / "tuned_models_cv"
+)
+
+RESULT_DIR = (
+    PROJECT_ROOT / "results" / "hyperparameter_tuning_cv"
+)
 
 MODEL_DIR.mkdir(parents=True, exist_ok=True)
 RESULT_DIR.mkdir(parents=True, exist_ok=True)
@@ -52,20 +66,25 @@ FEATURES = [
 
 RANDOM_STATE = 42
 N_ITER = 5
+N_SPLITS = 3
 
 
 # --------------------------------------------------
-# LOAD TRAINING DATA
+# LOAD RAW TRAINING DATA
 # --------------------------------------------------
 
 def load_data():
 
-    print("Loading training data...")
+    print("Loading raw cleaned dataset...")
 
-    if not TRAIN_PATH.exists():
-        raise FileNotFoundError(TRAIN_PATH)
+    if not RAW_DATA_PATH.exists():
+        raise FileNotFoundError(RAW_DATA_PATH)
 
-    df = pd.read_csv(TRAIN_PATH)
+    if not TRAIN_DATA_PATH.exists():
+        raise FileNotFoundError(TRAIN_DATA_PATH)
+
+    raw_df = pd.read_csv(RAW_DATA_PATH)
+    train_split = pd.read_csv(TRAIN_DATA_PATH)
 
     required_columns = FEATURES + [
         TARGET_COLUMN,
@@ -74,28 +93,93 @@ def load_data():
 
     missing = [
         col for col in required_columns
-        if col not in df.columns
+        if col not in raw_df.columns
     ]
 
     if missing:
-        raise ValueError(f"Missing columns: {missing}")
+        raise ValueError(
+            f"Missing columns in cleaned dataset: {missing}"
+        )
+
+    if GROUP_COLUMN not in train_split.columns:
+        raise ValueError(
+            "player_id is missing from training_data.csv"
+        )
+
+    # Use the training split only to identify training players.
+    raw_df[GROUP_COLUMN] = pd.to_numeric(
+        raw_df[GROUP_COLUMN],
+        errors="coerce"
+    )
+
+    train_split[GROUP_COLUMN] = pd.to_numeric(
+        train_split[GROUP_COLUMN],
+        errors="coerce"
+    )
+
+    training_player_ids = set(
+        train_split[GROUP_COLUMN].dropna().unique()
+    )
+
+    # Keep only records belonging to training players.
+    df = raw_df[
+        raw_df[GROUP_COLUMN].isin(training_player_ids)
+    ].copy()
+
+    # Clean target and group values.
+    df[TARGET_COLUMN] = pd.to_numeric(
+        df[TARGET_COLUMN],
+        errors="coerce"
+    )
+
+    df = df.dropna(
+        subset=[TARGET_COLUMN, GROUP_COLUMN]
+    )
+
+    df = df[
+        df[TARGET_COLUMN].between(0, 100)
+    ].copy()
+
+    # Convert input features to numeric.
+    for column in FEATURES:
+        df[column] = pd.to_numeric(
+            df[column],
+            errors="coerce"
+        )
+
+    # Replace infinite values with missing values.
+    df[FEATURES] = df[FEATURES].replace(
+        [np.inf, -np.inf],
+        np.nan
+    )
+
+    # Check that every selected feature has usable values.
+    empty_features = [
+        column for column in FEATURES
+        if df[column].notna().sum() == 0
+    ]
+
+    if empty_features:
+        raise ValueError(
+            f"Features contain no usable values: {empty_features}"
+        )
 
     X = df[FEATURES]
     y = df[TARGET_COLUMN]
     groups = df[GROUP_COLUMN]
 
-    if groups.isna().any():
-        raise ValueError("Missing player IDs found.")
-
+    print("\nTraining data information")
+    print("-" * 50)
     print("Training records:", len(df))
-    print("Unique players:", groups.nunique())
-    print("Features:", len(FEATURES))
+    print("Unique training players:", groups.nunique())
+    print("Number of features:", len(FEATURES))
+    print("Target:", TARGET_COLUMN)
 
     return X, y, groups
 
 
 # --------------------------------------------------
-# DEFINE MODELS AND SEARCH SPACES
+# DEFINE PIPELINES AND SEARCH SPACES
 # --------------------------------------------------
 
 def create_search_spaces():
@@ -103,59 +187,70 @@ def create_search_spaces():
     return {
 
         "Random Forest": {
-            "model": RandomForestRegressor(
-                random_state=RANDOM_STATE,
-                n_jobs=-1
-            ),
+
+            "pipeline": Pipeline([
+                ("imputer", SimpleImputer(strategy="median")),
+                ("model", RandomForestRegressor(
+                    random_state=RANDOM_STATE,
+                    n_jobs=-1
+                ))
+            ]),
 
             "parameters": {
-                "n_estimators": [100, 200, 300],
-                "max_depth": [15, 20, 25, None],
-                "min_samples_split": [2, 5, 10],
-                "min_samples_leaf": [1, 2, 4]
+                "model__n_estimators": [100, 200, 300],
+                "model__max_depth": [15, 20, 25, None],
+                "model__min_samples_split": [2, 5, 10],
+                "model__min_samples_leaf": [1, 2, 4]
             }
         },
 
         "XGBoost": {
-            "model": XGBRegressor(
-                objective="reg:squarederror",
-                random_state=RANDOM_STATE,
-                n_jobs=-1,
-                verbosity=0
-            ),
+
+            "pipeline": Pipeline([
+                ("imputer", SimpleImputer(strategy="median")),
+                ("model", XGBRegressor(
+                    objective="reg:squarederror",
+                    random_state=RANDOM_STATE,
+                    n_jobs=-1,
+                    verbosity=0
+                ))
+            ]),
 
             "parameters": {
-                "n_estimators": [100, 200, 300],
-                "max_depth": [3, 4, 6, 8],
-                "learning_rate": [0.01, 0.05, 0.1],
-                "subsample": [0.7, 0.8, 1.0],
-                "colsample_bytree": [0.7, 0.8, 1.0]
+                "model__n_estimators": [100, 200, 300],
+                "model__max_depth": [3, 4, 6, 8],
+                "model__learning_rate": [0.01, 0.05, 0.1],
+                "model__subsample": [0.7, 0.8, 1.0],
+                "model__colsample_bytree": [0.7, 0.8, 1.0]
             }
         },
 
         "Neural Network": {
-            "model": MLPRegressor(
-                activation="relu",
-                solver="adam",
-                max_iter=200,
-                early_stopping=True,
-                validation_fraction=0.1,
-                n_iter_no_change=15,
-                random_state=RANDOM_STATE
-            ),
+
+            "pipeline": Pipeline([
+                ("imputer", SimpleImputer(strategy="median")),
+                ("scaler", StandardScaler()),
+                ("model", MLPRegressor(
+                    activation="relu",
+                    solver="adam",
+                    max_iter=300,
+                    early_stopping=False,
+                    random_state=RANDOM_STATE
+                ))
+            ]),
 
             "parameters": {
-                "hidden_layer_sizes": [
+                "model__hidden_layer_sizes": [
                     (64, 32),
                     (128, 64),
                     (128, 64, 32)
                 ],
-                "learning_rate_init": [
+                "model__learning_rate_init": [
                     0.0001,
                     0.001,
                     0.01
                 ],
-                "alpha": [
+                "model__alpha": [
                     0.0001,
                     0.001,
                     0.01
@@ -171,7 +266,7 @@ def create_search_spaces():
 
 def tune_models(X, y, groups):
 
-    cv = GroupKFold(n_splits=3)
+    cv = GroupKFold(n_splits=N_SPLITS)
 
     all_results = []
 
@@ -184,7 +279,7 @@ def tune_models(X, y, groups):
         print("=" * 60)
 
         search = RandomizedSearchCV(
-            estimator=configuration["model"],
+            estimator=configuration["pipeline"],
             param_distributions=configuration["parameters"],
             n_iter=N_ITER,
             scoring="neg_mean_absolute_error",
@@ -204,17 +299,19 @@ def tune_models(X, y, groups):
 
         best_model = search.best_estimator_
 
+        best_cv_mae = -search.best_score_
+
         print("\nBest parameters:")
         print(search.best_params_)
 
         print(
             "Best cross-validation MAE:",
-            round(-search.best_score_, 4)
+            round(best_cv_mae, 4)
         )
 
         model_filename = (
             model_name.lower().replace(" ", "_")
-            + "_tuned.joblib"
+            + "_tuned_cv.joblib"
         )
 
         model_path = MODEL_DIR / model_filename
@@ -223,7 +320,7 @@ def tune_models(X, y, groups):
 
         all_results.append({
             "Model": model_name,
-            "Best_CV_MAE": -search.best_score_,
+            "Best_CV_MAE": best_cv_mae,
             "Best_Parameters": str(search.best_params_),
             "Model_Path": str(
                 model_path.relative_to(PROJECT_ROOT)
@@ -250,7 +347,7 @@ def main():
     results_df = pd.DataFrame(results)
 
     output_path = (
-        RESULT_DIR / "hyperparameter_tuning_results.csv"
+        RESULT_DIR / "hyperparameter_tuning_cv_results.csv"
     )
 
     results_df.to_csv(
@@ -269,6 +366,7 @@ def main():
     )
 
     print("\nResults saved to:", output_path)
+    print("Models saved to:", MODEL_DIR)
     print("\nHyperparameter tuning completed!")
 
 
