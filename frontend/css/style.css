@@ -1,0 +1,832 @@
+
+/* =========================================
+   FOOTBALL PLAYER RATING SYSTEM
+   Professional Dashboard Stylesheet
+========================================= */
+
+/* RESET */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+:root {
+    --primary: #176b48;
+    --primary-dark: #105638;
+    --primary-light: #e8f5ed;
+    --background: #f4f7f5;
+    --white: #ffffff;
+    --text: #202b27;
+    --muted: #68766e;
+    --border: #dce6df;
+    --shadow: 0 8px 25px rgba(16, 45, 36, 0.07);
+}
+
+
+body {
+    font-family: Arial, Helvetica, sans-serif;
+    background: var(--background);
+    color: var(--text);
+    line-height: 1.6;
+    min-height: 100vh;
+}
+
+
+.container {
+    width: 90%;
+    max-width: 1150px;
+    margin: 0 auto;
+}
+
+
+/* =========================================
+   HEADER
+========================================= */
+
+.header {
+    background: linear-gradient(135deg, #102d24, #176b48);
+    color: var(--white);
+    padding: 35px 0;
+    text-align: center;
+    border-bottom: 4px solid #8bc7a3;
+}
+
+.header h1 {
+    font-size: 32px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    margin-bottom: 7px;
+}
+
+.header p {
+    color: #dcebe2;
+    font-size: 15px;
+}
+
+.api-status {
+    display: inline-block;
+    margin-top: 16px;
+    padding: 7px 17px;
+    border-radius: 30px;
+    background: #e6a23c;
+    color: #202020;
+    font-size: 13px;
+    font-weight: bold;
+}
+
+
+/* =========================================
+   INTRODUCTION
+========================================= */
+
+.intro {
+    text-align: center;
+    padding: 40px 0 30px;
+}
+
+.intro h2 {
+    color: var(--primary);
+    font-size: 27px;
+    margin-bottom: 12px;
+}
+
+.intro p {
+    max-width: 780px;
+    margin: auto;
+    color: var(--muted);
+    font-size: 15px;
+}
+
+
+/* =========================================
+   FORM CARD
+========================================= */
+
+.form-section {
+    background: var(--white);
+    padding: 38px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+    margin-bottom: 30px;
+}
+
+form h3 {
+    display: flex;
+    align-items: center;
+    color: var(--primary);
+    font-size: 19px;
+    margin: 28px 0 19px;
+    padding-bottom: 10px;
+    border-bottom: 2px solid #e6eee8;
+}
+
+form h3:first-child {
+    margin-top: 0;
+}
+
+
+/* =========================================
+   INPUT GRID
+========================================= */
+
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+}
+
+.form-group label {
+    font-weight: 600;
+    font-size: 14px;
+    margin-bottom: 8px;
+    color: #34443b;
+}
+
+.form-group input {
+    width: 100%;
+    padding: 13px 14px;
+    background: #fbfdfb;
+    border: 1px solid #ccd8d0;
+    border-radius: 8px;
+    font-size: 15px;
+    color: var(--text);
+    outline: none;
+    transition: all 0.2s ease;
+}
+
+.form-group input:hover {
+    border-color: #91b7a0;
+}
+
+.form-group input:focus {
+    background: var(--white);
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(23, 107, 72, 0.12);
+}
+
+.form-group input::placeholder {
+    color: #a2aca5;
+}
+
+
+/* =========================================
+   INFORMATION NOTE
+========================================= */
+
+.form-note {
+    background: var(--primary-light);
+    color: #405b49;
+    border-left: 4px solid var(--primary);
+    padding: 15px 17px;
+    margin-top: 27px;
+    border-radius: 7px;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+
+/* =========================================
+   BUTTONS
+========================================= */
+
+.button-group {
+    display: flex;
+    gap: 15px;
+    margin-top: 27px;
+}
+
+button {
+    padding: 14px 23px;
+    border: none;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+#predict-button {
+    background: var(--primary);
+    color: var(--white);
+    flex: 1;
+}
+
+#predict-button:hover {
+    background: var(--primary-dark);
+    transform: translateY(-1px);
+    box-shadow: 0 5px 12px rgba(23, 107, 72, 0.18);
+}
+
+#predict-button:disabled {
+    background: #8ba99a;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+}
+
+#reset-button {
+    background: #e8eeea;
+    color: #34443b;
+}
+
+#reset-button:hover {
+    background: #d9e2dc;
+}
+
+button:focus-visible {
+    outline: 3px solid #83b99a;
+    outline-offset: 3px;
+}
+
+button:active {
+    transform: scale(0.98);
+}
+
+
+/* =========================================
+   ERROR AND WARNING MESSAGES
+========================================= */
+
+.error-message {
+    color: #b42318;
+    background: #fff0ef;
+    border: 1px solid #fecaca;
+    border-radius: 8px;
+    padding: 13px 15px;
+    margin-top: 18px;
+    display: none;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+
+/* =========================================
+   PREDICTION RESULT
+========================================= */
+
+.result-section {
+    background: var(--white);
+    text-align: center;
+    padding: 42px 30px;
+    border: 1px solid var(--border);
+    border-top: 5px solid var(--primary);
+    border-radius: 14px;
+    margin-bottom: 40px;
+    box-shadow: var(--shadow);
+}
+
+.result-section h3 {
+    color: var(--primary);
+    font-size: 21px;
+    margin-bottom: 12px;
+}
+
+#predicted-rating {
+    color: var(--primary);
+    font-size: 72px;
+    font-weight: 800;
+    line-height: 1.2;
+    margin: 15px 0;
+}
+
+#result-message {
+    color: var(--muted);
+    font-size: 14px;
+}
+
+
+/* =========================================
+   FOOTER
+========================================= */
+
+.footer {
+    background: #102d24;
+    color: #dcebe2;
+    text-align: center;
+    padding: 23px 15px;
+    font-size: 13px;
+    margin-top: 20px;
+}
+
+
+/* =========================================
+   RESPONSIVE DESIGN
+========================================= */
+
+@media (max-width: 768px) {
+
+    .container {
+        width: 92%;
+    }
+
+    .header {
+        padding: 28px 0;
+    }
+
+    .header h1 {
+        font-size: 26px;
+    }
+
+    .intro {
+        padding: 30px 0 25px;
+    }
+
+    .intro h2 {
+        font-size: 23px;
+    }
+
+    .form-section {
+        padding: 27px 23px;
+    }
+
+    .form-grid {
+        gap: 17px;
+    }
+
+    #predicted-rating {
+        font-size: 60px;
+    }
+}
+
+@media (max-width: 550px) {
+
+    .header h1 {
+        font-size: 22px;
+    }
+
+    .header p {
+        font-size: 13px;
+    }
+
+    .intro h2 {
+        font-size: 21px;
+    }
+
+    .form-section {
+        padding: 22px 17px;
+    }
+
+    .form-grid {
+        grid-template-columns: 1fr;
+        gap: 15px;
+    }
+
+    form h3 {
+        font-size: 17px;
+    }
+
+    .button-group {
+        flex-direction: column;
+    }
+
+    #predict-button,
+    #reset-button {
+        width: 100%;
+    }
+
+    .result-section {
+        padding: 30px 18px;
+    }
+
+    #predicted-rating {
+        font-size: 52px;
+    }
+}
+
+/* =========================================
+   PLAYER ATTRIBUTE VISUALISATION
+========================================= */
+
+.attribute-section {
+    margin-top: 30px;
+    padding: 25px;
+    background: #f8faf9;
+    border: 1px solid #e2e8e5;
+    border-radius: 12px;
+}
+
+.attribute-section h3 {
+    margin-bottom: 10px;
+    color: #176b48;
+}
+
+.attribute-description {
+    color: #64748b;
+    font-size: 14px;
+    margin-bottom: 25px;
+}
+
+.attribute-chart {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 22px 30px;
+}
+
+.attribute-row {
+    width: 100%;
+}
+
+.attribute-label {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #334155;
+}
+
+.attribute-track {
+    width: 100%;
+    height: 11px;
+    background: #e2e8e5;
+    border-radius: 20px;
+    overflow: hidden;
+}
+
+.attribute-fill {
+    width: 0%;
+    height: 100%;
+    background: linear-gradient(90deg, #176b48, #38a169);
+    border-radius: 20px;
+    transition: width 0.6s ease;
+}
+
+.attribute-note {
+    margin-top: 22px;
+    color: #64748b;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+/* Responsive layout */
+
+@media (max-width: 650px) {
+    .attribute-chart {
+        grid-template-columns: 1fr;
+    }
+
+    .attribute-section {
+        padding: 18px;
+    }
+}
+/* =========================================
+   MODEL PERFORMANCE EVALUATION
+========================================= */
+
+.performance-section {
+    margin-top: 32px;
+    margin-bottom: 35px;
+    padding: 30px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+}
+
+.performance-section h2 {
+    color: var(--primary);
+    font-size: 23px;
+    margin-bottom: 8px;
+}
+
+.performance-description {
+    color: var(--muted);
+    font-size: 14px;
+    margin-bottom: 25px;
+}
+
+.performance-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.performance-card {
+    padding: 24px 15px;
+    background: #f0f3f5;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    text-align: center;
+    transition: transform 0.25s ease, border-color 0.25s ease;
+}
+
+.performance-card:hover {
+    transform: translateY(-4px);
+    border-color: var(--primary);
+}
+
+.performance-card h3 {
+    color: var(--muted);
+    font-size: 14px;
+    margin-bottom: 13px;
+}
+
+.performance-value {
+    color: var(--primary);
+    font-size: 30px;
+    font-weight: 800;
+    margin-bottom: 8px;
+}
+
+.performance-model {
+    color: var(--primary);
+    font-size: 19px;
+    font-weight: 800;
+    margin: 8px 0;
+}
+
+.performance-card p {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.performance-note {
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.7;
+    margin-top: 22px;
+}
+/* Responsive layout */
+
+@media (max-width: 900px) {
+    .performance-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 500px) {
+    .performance-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .performance-section {
+        padding: 18px;
+    }
+}
+
+/* =========================================
+   OVERALL RATING PROGRESS BAR
+========================================= */
+
+.rating-progress-section {
+    max-width: 650px;
+    margin: 25px auto 10px;
+    padding: 20px;
+    background: #f4f8f5;
+    border: 1px solid #dce6df;
+    border-radius: 12px;
+    text-align: left;
+}
+
+.rating-progress-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+    color: #263b30;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+#rating-progress-label {
+    color: #176b48;
+    font-weight: 800;
+}
+
+.rating-progress-track {
+    width: 100%;
+    height: 15px;
+    background: #dce8df;
+    border-radius: 20px;
+    overflow: hidden;
+}
+
+.rating-progress-fill {
+    width: 0%;
+    height: 100%;
+    background: linear-gradient(90deg, #176b48, #38a169);
+    border-radius: 20px;
+    transition: width 0.7s ease;
+}
+
+.rating-progress-note {
+    margin-top: 10px;
+    color: #68766e;
+    font-size: 12px;
+}
+
+@media (max-width: 550px) {
+    .rating-progress-section {
+        padding: 15px;
+    }
+}
+
+
+/* =========================================
+   SIDE-BY-SIDE DASHBOARD CHARTS
+========================================= */
+
+.charts-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    align-items: stretch;
+}
+
+.chart-card {
+    background: #ffffff;
+    border: 1px solid #dce6df;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 4px 15px rgba(16, 45, 36, 0.05);
+    min-width: 0;
+}
+
+.chart-card h3 {
+    color: #176b48;
+    font-size: 17px;
+    margin-bottom: 8px;
+}
+
+.chart-description {
+    color: #68766e;
+    font-size: 13px;
+    margin-bottom: 15px;
+    line-height: 1.5;
+}
+
+.radar-chart-container,
+#shap-importance-chart {
+    width: 100%;
+    min-height: 300px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.chart-placeholder {
+    color: #68766e;
+    font-size: 13px;
+    text-align: center;
+    padding: 25px;
+}
+
+.chart-note {
+    color: #68766e;
+    font-size: 11px;
+    line-height: 1.5;
+    margin-top: 10px;
+}
+
+/* Responsive layout */
+
+@media (max-width: 768px) {
+    .charts-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* SHAP FEATURE IMPORTANCE */
+
+
+/* =========================================
+   FIX SHAP CHART LAYOUT
+========================================= */
+
+#shap-importance-chart {
+    display: block;
+    width: 100%;
+    min-height: 0;
+    padding-top: 15px;
+}
+
+.shap-row {
+    display: block;
+    width: 100%;
+    margin-bottom: 22px;
+}
+
+.shap-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    gap: 12px;
+    margin-bottom: 8px;
+}
+
+.shap-label span {
+    flex: 1;
+}
+
+.shap-label strong {
+    flex-shrink: 0;
+}
+
+.shap-bar-track {
+    display: block;
+    width: 100%;
+    height: 14px;
+}
+
+.shap-bar {
+    display: block;
+    height: 100%;
+}
+
+/* Keep radar chart properly sized */
+
+#attribute-radar-chart {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    min-height: 340px;
+}
+
+#attribute-radar-chart svg {
+    display: block;
+    width: 100%;
+    max-width: 400px;
+    height: auto;
+}
+
+/* =========================================
+   PROFESSIONAL SHAP IMPORTANCE DESIGN
+========================================= */
+
+#shap-importance-chart {
+    display: block;
+    width: 100%;
+    padding-top: 12px;
+}
+
+.shap-row {
+    display: block;
+    width: 100%;
+    background: #f4f8f5;
+    border: 1px solid #e0ebe3;
+    border-radius: 10px;
+    padding: 13px 15px;
+    margin-bottom: 12px;
+    transition: transform 0.2s ease,
+                box-shadow 0.2s ease;
+}
+
+.shap-row:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(23, 107, 72, 0.08);
+}
+
+.shap-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    gap: 12px;
+    margin-bottom: 10px;
+    color: #263d32;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.shap-label strong {
+    color: #176b48;
+    font-size: 14px;
+    font-weight: 700;
+    flex-shrink: 0;
+}
+
+.shap-bar-track {
+    display: block;
+    width: 100%;
+    height: 10px;
+    background: #dcece1;
+    border-radius: 20px;
+    overflow: hidden;
+}
+
+.shap-bar {
+    display: block;
+    height: 100%;
+    background: linear-gradient(
+        90deg,
+        #176b48,
+        #42a477
+    );
+    border-radius: 20px;
+    transition: width 0.6s ease;
+}
+
+#shap-importance-chart .shap-row:last-child {
+    margin-bottom: 0;
+}

@@ -22,7 +22,6 @@ MODEL_PATH = (
 
 # --------------------------------------------------
 # MODEL FEATURES
-# Keep this order consistent with model training.
 # --------------------------------------------------
 
 FEATURES = [
@@ -42,6 +41,26 @@ FEATURES = [
 
 
 # --------------------------------------------------
+# INPUT VALIDATION LIMITS
+# --------------------------------------------------
+
+VALIDATION_RANGES = {
+    "age": (16, 54),
+    "potential": (40, 95),
+    "value_eur": (0, None),
+    "wage_eur": (0, None),
+    "pace": (0, 100),
+    "shooting": (0, 100),
+    "passing": (0, 100),
+    "dribbling": (0, 100),
+    "defending": (0, 100),
+    "physic": (0, 100),
+    "height_cm": (130, 220),
+    "weight_kg": (30, 150),
+}
+
+
+# --------------------------------------------------
 # LOAD TRAINED MODEL
 # --------------------------------------------------
 
@@ -56,7 +75,9 @@ def load_model():
     model = joblib.load(MODEL_PATH)
 
     if not hasattr(model, "predict"):
-        raise TypeError("Loaded model does not support prediction.")
+        raise TypeError(
+            "Loaded model does not support prediction."
+        )
 
     expected_features = list(model.feature_names_in_)
 
@@ -69,14 +90,16 @@ def load_model():
 
 
 # --------------------------------------------------
-# PREPARE PLAYER INPUT
+# PREPARE AND VALIDATE PLAYER INPUT
 # --------------------------------------------------
 
 def prepare_player_data(player_data):
     """Validate and prepare one player's raw attributes."""
 
     if not isinstance(player_data, dict):
-        raise TypeError("Player data must be supplied as a dictionary.")
+        raise TypeError(
+            "Player data must be supplied as a dictionary."
+        )
 
     missing_features = [
         feature
@@ -92,25 +115,50 @@ def prepare_player_data(player_data):
     values = {}
 
     for feature in FEATURES:
+
         value = player_data[feature]
 
-        if value is None or value == "":
+        # Allow missing values for median imputation.
+        if value is None or (
+            isinstance(value, str) and value.strip() == ""
+        ):
             values[feature] = np.nan
             continue
 
+        # Convert to numerical value.
         try:
-            values[feature] = float(value)
+            numeric_value = float(value)
+
         except (TypeError, ValueError):
             raise ValueError(
                 f"Invalid numeric value for {feature}: {value}"
             )
 
-        if not np.isfinite(values[feature]):
+        # Reject infinity and non-finite numbers.
+        if not np.isfinite(numeric_value):
             raise ValueError(
                 f"{feature} must be a finite number or missing."
             )
 
-    return pd.DataFrame([values], columns=FEATURES)
+        # Apply feature-specific validation.
+        minimum, maximum = VALIDATION_RANGES[feature]
+
+        if minimum is not None and numeric_value < minimum:
+            raise ValueError(
+                f"{feature} must be at least {minimum}."
+            )
+
+        if maximum is not None and numeric_value > maximum:
+            raise ValueError(
+                f"{feature} must not exceed {maximum}."
+            )
+
+        values[feature] = numeric_value
+
+    return pd.DataFrame(
+        [values],
+        columns=FEATURES
+    )
 
 
 # --------------------------------------------------
@@ -120,13 +168,18 @@ def prepare_player_data(player_data):
 def predict_player_rating(player_data):
     """Predict a player's FIFA overall rating."""
 
-    model = load_model()
-
     input_data = prepare_player_data(player_data)
+
+    model = load_model()
 
     prediction = model.predict(input_data)
 
     predicted_rating = float(prediction[0])
+
+    if not np.isfinite(predicted_rating):
+        raise ValueError(
+            "The model returned an invalid prediction."
+        )
 
     return round(predicted_rating, 2)
 
