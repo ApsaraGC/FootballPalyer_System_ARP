@@ -23,3 +23,6 @@ dataset/processed/*
 # Frontend
 node_modules/
 dist/
+# Generated training and testing datasets
+results/preprocessed/training_data.csv
+results/preprocessed/testing_data.csv
