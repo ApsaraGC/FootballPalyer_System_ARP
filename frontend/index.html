@@ -1,0 +1,388 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Football Player Overall Rating Prediction System">
+    <title>Football Player Rating System</title>
+
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+
+    <header class="header">
+        <div class="container">
+            <h1>Football Player Rating System</h1>
+            <p>Machine Learning Based Player Rating Prediction</p>
+
+            <div id="api-status" class="api-status">
+                Checking API connection...
+            </div>
+        </div>
+    </header>
+
+    <main class="container">
+
+        <section class="intro">
+            <h2>Predict Player Overall Rating</h2>
+            <p>
+                Enter the player's attributes below to estimate
+                their FIFA overall rating using the trained
+                Random Forest machine learning model.
+            </p>
+        </section>
+
+        <section class="form-section">
+
+            <form id="prediction-form">
+
+                <h3>Player Information</h3>
+
+                <div class="form-grid">
+
+                    <div class="form-group">
+                        <label for="age">Age</label>
+                        <input type="number" id="age" name="age"
+                               min="16" max="54" step="1"
+                               placeholder="e.g. 25">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="potential">Potential</label>
+                        <input type="number" id="potential" name="potential"
+                               min="40" max="95" step="1"
+                               placeholder="e.g. 88">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="value_eur">Market Value (€)</label>
+                        <input type="number" id="value_eur" name="value_eur"
+                               min="0" step="any"
+                               placeholder="e.g. 50000000">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="wage_eur">Weekly Wage (€)</label>
+                        <input type="number" id="wage_eur" name="wage_eur"
+                               min="0" step="any"
+                               placeholder="e.g. 150000">
+                    </div>
+
+                </div>
+
+                <h3>Player Attributes</h3>
+
+                <div class="form-grid">
+
+                    <div class="form-group">
+                        <label for="pace">Pace</label>
+                        <input type="number" id="pace" name="pace"
+                               min="0" max="100" step="any"
+                               placeholder="0 - 100">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="shooting">Shooting</label>
+                        <input type="number" id="shooting" name="shooting"
+                               min="0" max="100" step="any"
+                               placeholder="0 - 100">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="passing">Passing</label>
+                        <input type="number" id="passing" name="passing"
+                               min="0" max="100" step="any"
+                               placeholder="0 - 100">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="dribbling">Dribbling</label>
+                        <input type="number" id="dribbling" name="dribbling"
+                               min="0" max="100" step="any"
+                               placeholder="0 - 100">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="defending">Defending</label>
+                        <input type="number" id="defending" name="defending"
+                               min="0" max="100" step="any"
+                               placeholder="0 - 100">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="physic">Physical</label>
+                        <input type="number" id="physic" name="physic"
+                               min="0" max="100" step="any"
+                               placeholder="0 - 100">
+                    </div>
+
+                </div>
+
+                <h3>Physical Information</h3>
+
+                <div class="form-grid">
+
+                    <div class="form-group">
+                        <label for="height_cm">Height (cm)</label>
+                        <input type="number" id="height_cm" name="height_cm"
+                               min="130" max="220" step="any"
+                               placeholder="e.g. 180">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="weight_kg">Weight (kg)</label>
+                        <input type="number" id="weight_kg" name="weight_kg"
+                               min="30" max="150" step="any"
+                               placeholder="e.g. 75">
+                    </div>
+
+                </div>
+
+                <p class="form-note">
+                    All 12 attributes are included in the prediction request.
+                    Unknown values may be left blank; the trained pipeline
+                    handles missing values using median imputation.
+                </p>
+
+                <div class="button-group">
+                    <button type="submit" id="predict-button">
+                        Predict Overall Rating
+                    </button>
+
+                    <button type="reset" id="reset-button">
+                        Reset Form
+                    </button>
+                </div>
+
+                <div id="error-message" class="error-message"
+                     role="alert" aria-live="polite"></div>
+
+            </form>
+
+        </section>
+
+        <!-- PREDICTION RESULT -->
+
+        <section id="result-section" class="result-section" hidden>
+
+            <h3>Prediction Result</h3>
+
+            <p>Predicted Overall Rating</p>
+
+            <div id="predicted-rating">--</div>
+
+            <p id="result-message">
+                Prediction completed successfully.
+
+<div class="rating-progress-section">
+    <div class="rating-progress-heading">
+        <span>Overall Rating</span>
+        <span id="rating-progress-label">0 / 100</span>
+    </div>
+
+    <div class="rating-progress-track">
+        <div id="rating-progress-fill" class="rating-progress-fill"></div>
+    </div>
+
+    <p class="rating-progress-note">
+        Predicted FIFA overall rating on a 0–100 scale
+    </p>
+</div>
+
+            </p>
+
+            <!-- PLAYER ATTRIBUTE VISUALISATION -->
+
+            <div class="attribute-section">
+
+                <h3>Player Attribute Analysis</h3>
+
+                <p class="attribute-description">
+                    Visual representation of the six technical
+                    and physical player attributes entered.
+                </p>
+
+                <div id="attribute-chart" class="attribute-chart">
+
+                    <div class="attribute-row">
+                        <div class="attribute-label">
+                            <span>Pace</span>
+                            <span id="pace-value">--</span>
+                        </div>
+                        <div class="attribute-track">
+                            <div id="pace-bar" class="attribute-fill"></div>
+                        </div>
+                    </div>
+
+                    <div class="attribute-row">
+                        <div class="attribute-label">
+                            <span>Shooting</span>
+                            <span id="shooting-value">--</span>
+                        </div>
+                        <div class="attribute-track">
+                            <div id="shooting-bar" class="attribute-fill"></div>
+                        </div>
+                    </div>
+
+                    <div class="attribute-row">
+                        <div class="attribute-label">
+                            <span>Passing</span>
+                            <span id="passing-value">--</span>
+                        </div>
+                        <div class="attribute-track">
+                            <div id="passing-bar" class="attribute-fill"></div>
+                        </div>
+                    </div>
+
+                    <div class="attribute-row">
+                        <div class="attribute-label">
+                            <span>Dribbling</span>
+                            <span id="dribbling-value">--</span>
+                        </div>
+                        <div class="attribute-track">
+                            <div id="dribbling-bar" class="attribute-fill"></div>
+                        </div>
+                    </div>
+
+                    <div class="attribute-row">
+                        <div class="attribute-label">
+                            <span>Defending</span>
+                            <span id="defending-value">--</span>
+                        </div>
+                        <div class="attribute-track">
+                            <div id="defending-bar" class="attribute-fill"></div>
+                        </div>
+                    </div>
+
+                    <div class="attribute-row">
+                        <div class="attribute-label">
+                            <span>Physical</span>
+                            <span id="physic-value">--</span>
+                        </div>
+                        <div class="attribute-track">
+                            <div id="physic-bar" class="attribute-fill"></div>
+                        </div>
+                    </div>
+
+                </div>
+
+                <p class="attribute-note">
+                    Blank attributes are displayed as unavailable.
+                    The prediction model uses median imputation for
+                    missing values.
+                </p>
+
+            </div>
+
+        </section>
+
+<!-- MODEL PERFORMANCE SECTION -->
+
+<section class="performance-section">
+
+    <h2>Model Performance Evaluation</h2>
+
+    <p class="performance-description">
+        Evaluation results of the tuned Random Forest model
+        using the research test dataset.
+    </p>
+
+    <div class="performance-grid">
+
+        <div class="performance-card">
+            <h3>MAE</h3>
+            <div class="performance-value">0.4724</div>
+            <p>Mean Absolute Error</p>
+        </div>
+
+        <div class="performance-card">
+            <h3>RMSE</h3>
+            <div class="performance-value">0.7940</div>
+            <p>Root Mean Squared Error</p>
+        </div>
+
+        <div class="performance-card">
+            <h3>R² Score</h3>
+            <div class="performance-value">0.9872</div>
+            <p>Coefficient of Determination</p>
+        </div>
+
+        <div class="performance-card">
+            <h3>Selected Model</h3>
+            <div class="performance-model">Random Forest</div>
+            <p>Tuned Machine Learning Model</p>
+        </div>
+
+    </div>
+
+    <p class="performance-note">
+        These metrics represent the model's overall evaluation
+        on the research test dataset. They are not calculated
+        from an individual player prediction.
+    </p>
+
+</section>
+
+
+<!-- PLAYER ANALYSIS AND MODEL EXPLAINABILITY -->
+<section class="dashboard-section">
+    <div class="section-heading">
+        <h2>Player Analysis & Model Explainability</h2>
+        <p>Explore player attributes and understand the model's predictions.</p>
+    </div>
+
+    <div class="charts-grid">
+
+        <!-- RADAR CHART -->
+        <div class="chart-card">
+            <h3>Player Attribute Radar Chart</h3>
+            <p class="chart-description">
+                Visual comparison of the player's six football attributes.
+            </p>
+
+            <div id="attribute-radar-chart" class="radar-chart-container">
+                <p class="chart-placeholder">
+                    Make a prediction to view the radar chart.
+                </p>
+            </div>
+        </div>
+
+        <!-- SHAP CHART -->
+        <div class="chart-card">
+            <h3>SHAP Feature Importance</h3>
+            <p class="chart-description">
+                Shows which features have the greatest average influence
+                on the model's predictions.
+            </p>
+
+            <div id="shap-importance-chart">
+                <p class="chart-placeholder">
+                    SHAP results will appear here.
+                </p>
+            </div>
+
+            <p class="chart-note">
+                Based on mean absolute SHAP values from the trained model.
+            </p>
+        </div>
+
+    </div>
+</section>
+
+
+
+    </main>
+
+    <footer class="footer">
+        <p>
+            Football Player Rating System |
+            MSc Data Science Project
+        </p>
+    </footer>
+
+    <script src="js/app.js"></script>
+
+</body>
+</html>
